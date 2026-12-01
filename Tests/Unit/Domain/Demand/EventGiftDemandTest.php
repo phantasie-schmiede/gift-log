@@ -18,11 +18,6 @@ use PSBits\GiftLog\Domain\Model\Event as GiftLogEvent;
 use PSBits\GiftLog\Domain\Model\Gift;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-/**
- * Class EventGiftDemandTest
- *
- * @package PSBits\GiftLog\Tests\Unit\Domain\Demand
- */
 class EventGiftDemandTest extends UnitTestCase
 {
     #[Test]
@@ -50,6 +45,16 @@ class EventGiftDemandTest extends UnitTestCase
     }
 
     #[Test]
+    public function theDemandIsInitiallyEmpty(): void
+    {
+        $demand = new EventGiftDemand();
+
+        self::assertNull($demand->getContactEvent());
+        self::assertNull($demand->getGiftLogEvent());
+        self::assertSame([], $demand->getGifts());
+    }
+
+    #[Test]
     public function theGiftsAreStored(): void
     {
         $demand = new EventGiftDemand();
@@ -58,16 +63,6 @@ class EventGiftDemandTest extends UnitTestCase
         $demand->setGifts($gifts);
 
         self::assertSame($gifts, $demand->getGifts());
-    }
-
-    #[Test]
-    public function theDemandIsInitiallyEmpty(): void
-    {
-        $demand = new EventGiftDemand();
-
-        self::assertNull($demand->getContactEvent());
-        self::assertNull($demand->getGiftLogEvent());
-        self::assertSame([], $demand->getGifts());
     }
 
     #[Test]

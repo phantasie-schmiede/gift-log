@@ -1,0 +1,4 @@
+dependencies:
+  - psbits/contact-book
+label: 'PSBits Gift Log'
+name: psbits/gift-log

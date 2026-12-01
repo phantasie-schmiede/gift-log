@@ -16,11 +16,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PSBits\ContactBook\Domain\Model\Event as ContactEvent;
 use PSBits\ContactBook\Domain\Repository\EventRepository as ContactEventRepository;
 use PSBits\ContactBook\Event\AdditionalEventListContentEvent;
+use PSBits\FrontendTemplates\Service\ViewService;
 use PSBits\GiftLog\Data\ExtensionInformation;
 use PSBits\GiftLog\Domain\Demand\EventGiftDemand;
 use PSBits\GiftLog\Domain\Repository\Relation\EventGiftRepository;
 use PSBits\GiftLog\EventListener\AdditionalEventListContent;
-use PSBits\FrontendTemplates\Service\ViewService;
 use PSBits\Qa\Testing\Fixtures\InMemoryListenerProvider;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -33,83 +33,11 @@ use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
- * Class AdditionalEventListContentTest
- *
  * Dispatches the additional content event through the core PSR-14 dispatcher, with the repositories and the view
  * service stubbed.
- *
- * @package PSBits\GiftLog\Tests\Unit\EventListener
  */
 class AdditionalEventListContentTest extends UnitTestCase
 {
-    #[Test]
-    public function theRenderedViewIsAppendedToTheEventContent(): void
-    {
-        $contactEvent  = new ContactEvent();
-        (new ReflectionProperty(AbstractDomainObject::class, 'uid'))->setValue($contactEvent, 5);
-        $extendedEvent = new ContactEvent();
-
-        $request = new ServerRequest('http://example.com/', 'GET');
-        $event   = (new AdditionalEventListContentEvent())
-            ->setParameters(['event' => $contactEvent])
-            ->setRequest($request);
-
-        $contactEventRepository = $this->createMock(ContactEventRepository::class);
-        $contactEventRepository
-            ->method('findByUid')
-            ->with(5)
-            ->willReturn($extendedEvent);
-
-        $demand = null;
-
-        $queryResult = $this->createMock(QueryResultInterface::class);
-        $queryResult
-            ->method('count')
-            ->willReturn(2);
-
-        $eventGiftRepository = $this->createMock(EventGiftRepository::class);
-        $eventGiftRepository
-            ->method('findByDemand')
-            ->willReturnCallback(
-                static function (EventGiftDemand $foundDemand) use (&$demand, $queryResult): QueryResultInterface {
-                    $demand = $foundDemand;
-
-                    return $queryResult;
-                }
-            );
-
-        $view = $this->createMock(ViewInterface::class);
-        $view
-            ->method('assignMultiple')
-            ->willReturnSelf();
-        $view
-            ->method('render')
-            ->willReturn('<div class="gifts"></div>');
-
-        $viewService = $this->createMock(ViewService::class);
-        $viewService
-            ->method('createStandaloneView')
-            ->with(self::anything(), $request, 'Event/AdditionalEventListContent')
-            ->willReturn($view);
-
-        $extensionInformation = $this->createMock(ExtensionInformation::class);
-
-        $listener = new AdditionalEventListContent(
-            $contactEventRepository,
-            $extensionInformation,
-            $eventGiftRepository,
-            $viewService
-        );
-
-        $provider = new InMemoryListenerProvider();
-        $provider->addListener(AdditionalEventListContentEvent::class, $listener);
-
-        (new EventDispatcher($provider))->dispatch($event);
-
-        self::assertSame('<div class="gifts"></div>', $event->getContent());
-        self::assertSame($contactEvent, $demand->getContactEvent());
-    }
-
     /**
      * @throws ContainerExceptionInterface
      * @throws JsonException
@@ -147,7 +75,7 @@ class AdditionalEventListContentTest extends UnitTestCase
         $view
             ->method('assignMultiple')
             ->willReturnCallback(
-                static function (array $variables) use (&$assigned, $view): ViewInterface {
+                static function(array $variables) use (&$assigned, $view): ViewInterface {
                     $assigned = $variables;
 
                     return $view;
@@ -177,5 +105,73 @@ class AdditionalEventListContentTest extends UnitTestCase
         self::assertSame('', $event->getContent());
         self::assertInstanceOf(ContactEvent::class, $assigned['event']);
         self::assertFalse($assigned['hasGifts']);
+    }
+
+    #[Test]
+    public function theRenderedViewIsAppendedToTheEventContent(): void
+    {
+        $contactEvent = new ContactEvent();
+        (new ReflectionProperty(AbstractDomainObject::class, 'uid'))->setValue($contactEvent, 5);
+        $extendedEvent = new ContactEvent();
+
+        $request = new ServerRequest('http://example.com/', 'GET');
+        $event   = (new AdditionalEventListContentEvent())
+            ->setParameters(['event' => $contactEvent])
+            ->setRequest($request);
+
+        $contactEventRepository = $this->createMock(ContactEventRepository::class);
+        $contactEventRepository
+            ->method('findByUid')
+            ->with(5)
+            ->willReturn($extendedEvent);
+
+        $demand = null;
+
+        $queryResult = $this->createMock(QueryResultInterface::class);
+        $queryResult
+            ->method('count')
+            ->willReturn(2);
+
+        $eventGiftRepository = $this->createMock(EventGiftRepository::class);
+        $eventGiftRepository
+            ->method('findByDemand')
+            ->willReturnCallback(
+                static function(EventGiftDemand $foundDemand) use (&$demand, $queryResult): QueryResultInterface {
+                    $demand = $foundDemand;
+
+                    return $queryResult;
+                }
+            );
+
+        $view = $this->createMock(ViewInterface::class);
+        $view
+            ->method('assignMultiple')
+            ->willReturnSelf();
+        $view
+            ->method('render')
+            ->willReturn('<div class="gifts"></div>');
+
+        $viewService = $this->createMock(ViewService::class);
+        $viewService
+            ->method('createStandaloneView')
+            ->with(self::anything(), $request, 'Event/AdditionalEventListContent')
+            ->willReturn($view);
+
+        $extensionInformation = $this->createMock(ExtensionInformation::class);
+
+        $listener = new AdditionalEventListContent(
+            $contactEventRepository,
+            $extensionInformation,
+            $eventGiftRepository,
+            $viewService
+        );
+
+        $provider = new InMemoryListenerProvider();
+        $provider->addListener(AdditionalEventListContentEvent::class, $listener);
+
+        (new EventDispatcher($provider))->dispatch($event);
+
+        self::assertSame('<div class="gifts"></div>', $event->getContent());
+        self::assertSame($contactEvent, $demand->getContactEvent());
     }
 }

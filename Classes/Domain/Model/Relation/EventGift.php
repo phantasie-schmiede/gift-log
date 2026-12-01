@@ -11,7 +11,8 @@ declare(strict_types=1);
 
 namespace PSBits\GiftLog\Domain\Model\Relation;
 
-use JsonException;
+use Error;
+use Exception;
 use PSBits\ContactBook\Domain\Model\Event as ContactEvent;
 use PSBits\Foundation\Attribute\TCA\Column;
 use PSBits\Foundation\Attribute\TCA\ColumnType\Number;
@@ -20,15 +21,8 @@ use PSBits\Foundation\Attribute\TCA\Ctrl;
 use PSBits\GiftLog\Domain\Model\Event as GiftLogEvent;
 use PSBits\GiftLog\Domain\Model\Gift;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
-use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 
-/**
- * Class EventGift
- *
- * @package PSBits\GiftLog\Domain\Model\Relation
- */
 #[Ctrl(defaultSortBy: 'year DESC', label: 'year', labelAlt: [
     'contactEvent',
     'giftLogEvent',
@@ -50,10 +44,9 @@ class EventGift extends AbstractEntity
     protected ?int $year = null;
 
     /**
-     * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
-     * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws Error
+     * @throws Exception
      */
     public function getCompactValue(): string
     {

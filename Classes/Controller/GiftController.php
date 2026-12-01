@@ -11,6 +11,12 @@ declare(strict_types=1);
 
 namespace PSBits\GiftLog\Controller;
 
+use ArgumentCountError;
+use DivisionByZeroError;
+use Doctrine\DBAL\Exception;
+use Error;
+use Exception as GlobalException;
+use InvalidArgumentException;
 use JsonException;
 use PSBits\ContactBook\Domain\Model\Contact;
 use PSBits\ContactBook\Domain\Model\Event as ContactEvent;
@@ -18,7 +24,6 @@ use PSBits\ContactBook\Domain\Repository\ContactRepository;
 use PSBits\ContactBook\Domain\Repository\EventRepository as ContactEventRepository;
 use PSBits\ContactBook\Service\ContactService;
 use PSBits\Foundation\Attribute\PluginAction;
-use PSBits\Foundation\Exceptions\MisconfiguredTcaException;
 use PSBits\Foundation\Service\GlobalVariableProviders\RequestParameterProvider;
 use PSBits\Foundation\Service\GlobalVariableService;
 use PSBits\Foundation\Service\UploadService;
@@ -29,7 +34,6 @@ use PSBits\GiftLog\Domain\Model\Relation\EventGift;
 use PSBits\GiftLog\Domain\Repository\EventRepository as GiftLogEventRepository;
 use PSBits\GiftLog\Domain\Repository\GiftRepository;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionException;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheGroupException;
@@ -38,16 +42,15 @@ use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
 use TYPO3\CMS\Extbase\Persistence\Exception\UnknownObjectException;
 use TYPO3\CMS\Extbase\Persistence\Generic\PersistenceManager;
-use TYPO3\CMS\Extbase\Reflection\Exception\PropertyNotAccessibleException;
+use ValueError;
 
+use function array_map;
+use function explode;
 use function in_array;
 use function is_array;
+use function json_decode;
+use function usort;
 
-/**
- * Class GiftController
- *
- * @package PSBits\GiftLog\Controller
- */
 class GiftController extends ActionController
 {
     use ControllerCacheTrait;
@@ -66,15 +69,12 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
+     * @throws ArgumentCountError
      * @throws ContainerExceptionInterface
+     * @throws DivisionByZeroError
+     * @throws Exception
+     * @throws GlobalException
      * @throws IllegalObjectTypeException
-     * @throws JsonException
-     * @throws MisconfiguredTcaException
-     * @throws NoSuchCacheGroupException
-     * @throws NotFoundExceptionInterface
-     * @throws PropertyNotAccessibleException
-     * @throws ReflectionException
      */
     #[PluginAction(uncached: true)]
     public function createAction(
@@ -91,8 +91,8 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws NoSuchCacheGroupException
      * @throws IllegalObjectTypeException
+     * @throws NoSuchCacheGroupException
      */
     #[PluginAction(uncached: true)]
     public function deleteAction(
@@ -114,10 +114,9 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
-     * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws Error
+     * @throws GlobalException
      */
     #[PluginAction(uncached: true)]
     public function editAction(
@@ -132,10 +131,9 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
-     * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws Error
+     * @throws GlobalException
      */
     #[PluginAction(uncached: true)]
     public function newAction(
@@ -150,15 +148,12 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
+     * @throws ArgumentCountError
      * @throws ContainerExceptionInterface
+     * @throws DivisionByZeroError
+     * @throws Exception
+     * @throws GlobalException
      * @throws IllegalObjectTypeException
-     * @throws JsonException
-     * @throws MisconfiguredTcaException
-     * @throws NoSuchCacheGroupException
-     * @throws NotFoundExceptionInterface
-     * @throws PropertyNotAccessibleException
-     * @throws ReflectionException
      * @throws UnknownObjectException
      */
     #[PluginAction(uncached: true)]
@@ -176,12 +171,14 @@ class GiftController extends ActionController
 
     /**
      * @param array<string, list<array{label: string, value: string}>> $eventGroups
-     *
      * @return array<string, list<array{label: string, value: string}>>
      * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
+     * @throws Error
+     * @throws GlobalException
+     * @throws InvalidArgumentException
      * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws ReflectionException
      */
     private function addEventToEventGroup(array &$eventGroups, ContactEvent $event, string $key): array
     {
@@ -195,10 +192,10 @@ class GiftController extends ActionController
 
     /**
      * @return array<string, list<array{label: string, value: string}>>
-     * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
-     * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws Error
+     * @throws GlobalException
+     * @throws ValueError
      */
     private function collectEvents(?Contact $contact, ?ContactEvent $contactEvent): array
     {
@@ -254,13 +251,11 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
-     * @throws ContainerExceptionInterface
-     * @throws MisconfiguredTcaException
+     * @throws ArgumentCountError
+     * @throws DivisionByZeroError
+     * @throws Exception
+     * @throws GlobalException
      * @throws NoSuchCacheGroupException
-     * @throws NotFoundExceptionInterface
-     * @throws PropertyNotAccessibleException
-     * @throws ReflectionException
      */
     private function finishUpdateAndRedirect(
         Gift          $gift,
@@ -292,16 +287,15 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
      * @throws ContainerExceptionInterface
-     * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws Error
+     * @throws GlobalException
      */
     private function prepareForm(
-        Contact      $contact = null,
-        ContactEvent $contactEvent = null,
-        Gift         $gift = null,
-        GiftLogEvent $giftLogEvent = null,
+        ?Contact      $contact = null,
+        ?ContactEvent $contactEvent = null,
+        ?Gift         $gift = null,
+        ?GiftLogEvent $giftLogEvent = null,
     ): void {
         if (null === $gift && null !== $contactEvent) {
             $gift = new Gift();
@@ -322,7 +316,7 @@ class GiftController extends ActionController
 
     /**
      * @param array<string, mixed> $arguments
-     *
+     * @throws GlobalException
      * @throws JsonException
      */
     private function processRelations(array $arguments, Gift $gift): void
@@ -333,7 +327,6 @@ class GiftController extends ActionController
 
     /**
      * @param array<string, mixed> $arguments
-     *
      * @throws JsonException
      */
     private function updateContacts(array $arguments, Gift $gift): void
@@ -385,6 +378,10 @@ class GiftController extends ActionController
         }
     }
 
+    /**
+     * @throws GlobalException
+     * @throws InvalidArgumentException
+     */
     private function updateEvents(Gift $gift): void
     {
         $existingEntities = clone $gift->getEventRelations();
@@ -429,12 +426,10 @@ class GiftController extends ActionController
     }
 
     /**
-     * @throws AspectNotFoundException
-     * @throws ContainerExceptionInterface
-     * @throws MisconfiguredTcaException
-     * @throws NotFoundExceptionInterface
-     * @throws PropertyNotAccessibleException
-     * @throws ReflectionException
+     * @throws ArgumentCountError
+     * @throws DivisionByZeroError
+     * @throws Exception
+     * @throws GlobalException
      */
     private function updateImages(Gift $gift): void
     {

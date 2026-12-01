@@ -16,19 +16,8 @@ use PSBits\ContactBook\Domain\Model\Contact;
 use PSBits\GiftLog\Domain\Demand\GiftDemand;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-/**
- * Class GiftDemandTest
- *
- * @package PSBits\GiftLog\Tests\Unit\Domain\Demand
- */
 class GiftDemandTest extends UnitTestCase
 {
-    #[Test]
-    public function theContactIsInitiallyNull(): void
-    {
-        self::assertNull((new GiftDemand())->getContact());
-    }
-
     #[Test]
     public function aContactCanBeStoredAndReplaced(): void
     {
@@ -51,5 +40,11 @@ class GiftDemandTest extends UnitTestCase
         $demand->setContact(null);
 
         self::assertNull($demand->getContact());
+    }
+
+    #[Test]
+    public function theContactIsInitiallyNull(): void
+    {
+        self::assertNull((new GiftDemand())->getContact());
     }
 }

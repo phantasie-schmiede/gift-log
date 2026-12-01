@@ -18,11 +18,6 @@ use PSBits\GiftLog\Domain\Model\Event as GiftLogEvent;
 use PSBits\GiftLog\Domain\Model\Relation\EventGift;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-/**
- * Class EventGiftTest
- *
- * @package PSBits\GiftLog\Tests\Unit\Domain\Model\Relation
- */
 class EventGiftTest extends UnitTestCase
 {
     #[Test]
@@ -51,12 +46,36 @@ class EventGiftTest extends UnitTestCase
     }
 
     #[Test]
-    public function theGiftLogEventIsReturnedByTheGenericGetter(): void
+    public function theCompactValueContainsOnlyTheYearWithoutAnEvent(): void
+    {
+        $relation = (new EventGift())->setYear(2024);
+
+        self::assertSame('(2024)', $relation->getCompactValue());
+    }
+
+    #[Test]
+    public function theCompactValueIsBuiltFromAContactEventWithNotes(): void
+    {
+        $contactEvent = new ContactEvent();
+        $contactEvent->setType(EventType::Other);
+        $contactEvent->setNotes('My party');
+        $relation = (new EventGift())
+            ->setEvent($contactEvent)
+            ->setYear(2024);
+
+        self::assertSame('(2024) My party', $relation->getCompactValue());
+    }
+
+    #[Test]
+    public function theCompactValueIsBuiltFromTheGiftLogEvent(): void
     {
         $giftLogEvent = new GiftLogEvent();
-        $relation     = (new EventGift())->setEvent($giftLogEvent);
+        $giftLogEvent->setName('Christmas');
+        $relation = (new EventGift())
+            ->setEvent($giftLogEvent)
+            ->setYear(2024);
 
-        self::assertSame($giftLogEvent, $relation->getEvent());
+        self::assertSame('(2024) Christmas', $relation->getCompactValue());
     }
 
     #[Test]
@@ -66,35 +85,11 @@ class EventGiftTest extends UnitTestCase
     }
 
     #[Test]
-    public function theCompactValueContainsOnlyTheYearWithoutAnEvent(): void
-    {
-        $relation = (new EventGift())->setYear(2024);
-
-        self::assertSame('(2024)', $relation->getCompactValue());
-    }
-
-    #[Test]
-    public function theCompactValueIsBuiltFromTheGiftLogEvent(): void
+    public function theGiftLogEventIsReturnedByTheGenericGetter(): void
     {
         $giftLogEvent = new GiftLogEvent();
-        $giftLogEvent->setName('Christmas');
-        $relation     = (new EventGift())
-            ->setEvent($giftLogEvent)
-            ->setYear(2024);
+        $relation     = (new EventGift())->setEvent($giftLogEvent);
 
-        self::assertSame('(2024) Christmas', $relation->getCompactValue());
-    }
-
-    #[Test]
-    public function theCompactValueIsBuiltFromAContactEventWithNotes(): void
-    {
-        $contactEvent = new ContactEvent();
-        $contactEvent->setType(EventType::Other);
-        $contactEvent->setNotes('My party');
-        $relation     = (new EventGift())
-            ->setEvent($contactEvent)
-            ->setYear(2024);
-
-        self::assertSame('(2024) My party', $relation->getCompactValue());
+        self::assertSame($giftLogEvent, $relation->getEvent());
     }
 }

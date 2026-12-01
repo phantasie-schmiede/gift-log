@@ -18,16 +18,10 @@ use PSBits\GiftLog\Domain\Demand\GiftDemand;
 use PSBits\GiftLog\Domain\Model\Gift;
 use PSBits\GiftLog\Domain\Repository\GiftRepository;
 use PSBits\Qa\Testing\Support\PersistenceSupportTrait;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception\NotImplementedException;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-/**
- * Class GiftRepositoryTest
- *
- * @package PSBits\GiftLog\Tests\Functional\Domain\Repository
- */
 class GiftRepositoryTest extends FunctionalTestCase
 {
     use PersistenceSupportTrait;
@@ -43,43 +37,8 @@ class GiftRepositoryTest extends FunctionalTestCase
         'typo3conf/ext/psbits/view-helpers',
         'typo3conf/ext/wapplersystems/ws-scss',
     ];
-
     private ContactRepository $contactRepository;
     private GiftRepository    $giftRepository;
-
-    /**
-     * @throws IllegalObjectTypeException
-     * @throws NotImplementedException
-     */
-    private function createGiftsWithContacts(): array
-    {
-        $annasGift = new Gift();
-        $annasGift->setDescription('Annas gift');
-
-        $bensGift = new Gift();
-        $bensGift->setDescription('Bens gift');
-
-        $anna = new Contact();
-        $anna->setFirstName('Anna');
-        $anna->setLastName('Schmidt');
-
-        $ben = new Contact();
-        $ben->setFirstName('Ben');
-        $ben->setLastName('Mayer');
-
-        $annasGift->addDonor($anna);
-        $annasGift->addRecipient($ben);
-        $bensGift->addDonor($ben);
-        $bensGift->addRecipient($ben);
-
-        $this->contactRepository->add($anna);
-        $this->contactRepository->add($ben);
-        $this->giftRepository->add($annasGift);
-        $this->giftRepository->add($bensGift);
-        $this->persistAll();
-
-        return [$anna, $ben];
-    }
 
     protected function setUp(): void
     {
@@ -114,20 +73,6 @@ class GiftRepositoryTest extends FunctionalTestCase
      * @throws NotImplementedException
      */
     #[Test]
-    public function aDemandWithoutAContactMatchesAllGifts(): void
-    {
-        $this->createGiftsWithContacts();
-
-        $gifts = $this->giftRepository->findByDemand(new GiftDemand());
-
-        self::assertCount(2, $gifts);
-    }
-
-    /**
-     * @throws IllegalObjectTypeException
-     * @throws NotImplementedException
-     */
-    #[Test]
     public function aDemandWithAnUnrelatedContactMatchesNoGifts(): void
     {
         [, $ben] = $this->createGiftsWithContacts();
@@ -142,5 +87,53 @@ class GiftRepositoryTest extends FunctionalTestCase
         $gifts  = $this->giftRepository->findByDemand($demand);
 
         self::assertCount(0, $gifts);
+    }
+
+    /**
+     * @throws IllegalObjectTypeException
+     * @throws NotImplementedException
+     */
+    #[Test]
+    public function aDemandWithoutAContactMatchesAllGifts(): void
+    {
+        $this->createGiftsWithContacts();
+
+        $gifts = $this->giftRepository->findByDemand(new GiftDemand());
+
+        self::assertCount(2, $gifts);
+    }
+
+    /**
+     * @throws IllegalObjectTypeException
+     * @throws NotImplementedException
+     */
+    private function createGiftsWithContacts(): array
+    {
+        $annasGift = new Gift();
+        $annasGift->setDescription('Annas gift');
+
+        $bensGift = new Gift();
+        $bensGift->setDescription('Bens gift');
+
+        $anna = new Contact();
+        $anna->setFirstName('Anna');
+        $anna->setLastName('Schmidt');
+
+        $ben = new Contact();
+        $ben->setFirstName('Ben');
+        $ben->setLastName('Mayer');
+
+        $annasGift->addDonor($anna);
+        $annasGift->addRecipient($ben);
+        $bensGift->addDonor($ben);
+        $bensGift->addRecipient($ben);
+
+        $this->contactRepository->add($anna);
+        $this->contactRepository->add($ben);
+        $this->giftRepository->add($annasGift);
+        $this->giftRepository->add($bensGift);
+        $this->persistAll();
+
+        return [$anna, $ben];
     }
 }

@@ -23,11 +23,6 @@ use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception\NotImplementedException;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-/**
- * Class EventGiftRepositoryTest
- *
- * @package PSBits\GiftLog\Tests\Functional\Domain\Repository\Relation
- */
 class EventGiftRepositoryTest extends FunctionalTestCase
 {
     use PersistenceSupportTrait;
@@ -43,41 +38,10 @@ class EventGiftRepositoryTest extends FunctionalTestCase
         'typo3conf/ext/psbits/view-helpers',
         'typo3conf/ext/wapplersystems/ws-scss',
     ];
-
+    private ?ContactEvent       $contactEvent = null;
     private EventGiftRepository $eventGiftRepository;
     private Gift                $gift;
-    private ?ContactEvent       $contactEvent = null;
     private ?GiftLogEvent       $giftLogEvent = null;
-
-    /**
-     * @throws IllegalObjectTypeException
-     * @throws NotImplementedException
-     */
-    private function createRelations(): void
-    {
-        $this->contactEvent = new ContactEvent();
-        $this->contactEvent->setLocation('Berlin');
-
-        $this->giftLogEvent = new GiftLogEvent();
-        $this->giftLogEvent->setName('Christmas');
-
-        $this->gift = new Gift();
-        $this->gift->setDescription('Test gift');
-
-        $contactEventRelation = new EventGift();
-        $contactEventRelation->setEvent($this->contactEvent);
-        $contactEventRelation->setGift($this->gift);
-        $contactEventRelation->setYear(2024);
-
-        $giftLogEventRelation = new EventGift();
-        $giftLogEventRelation->setEvent($this->giftLogEvent);
-        $giftLogEventRelation->setGift($this->gift);
-        $giftLogEventRelation->setYear(2023);
-
-        $this->eventGiftRepository->add($contactEventRelation);
-        $this->eventGiftRepository->add($giftLogEventRelation);
-        $this->persistAll();
-    }
 
     protected function setUp(): void
     {
@@ -133,6 +97,24 @@ class EventGiftRepositoryTest extends FunctionalTestCase
      * @throws NotImplementedException
      */
     #[Test]
+    public function aDemandWithAnUnrelatedGiftMatchesNoRelations(): void
+    {
+        $this->createRelations();
+
+        $strangerGift = new Gift();
+        $strangerGift->setDescription('Strangers gift');
+
+        $demand = (new EventGiftDemand())->setGifts([$strangerGift]);
+        $gifts  = $this->eventGiftRepository->findByDemand($demand);
+
+        self::assertCount(0, $gifts);
+    }
+
+    /**
+     * @throws IllegalObjectTypeException
+     * @throws NotImplementedException
+     */
+    #[Test]
     public function aDemandWithGiftsMatchesRelationsOfAnyOfTheGifts(): void
     {
         $this->createRelations();
@@ -147,17 +129,29 @@ class EventGiftRepositoryTest extends FunctionalTestCase
      * @throws IllegalObjectTypeException
      * @throws NotImplementedException
      */
-    #[Test]
-    public function aDemandWithAnUnrelatedGiftMatchesNoRelations(): void
+    private function createRelations(): void
     {
-        $this->createRelations();
+        $this->contactEvent = new ContactEvent();
+        $this->contactEvent->setLocation('Berlin');
 
-        $strangerGift = new Gift();
-        $strangerGift->setDescription('Strangers gift');
+        $this->giftLogEvent = new GiftLogEvent();
+        $this->giftLogEvent->setName('Christmas');
 
-        $demand = (new EventGiftDemand())->setGifts([$strangerGift]);
-        $gifts  = $this->eventGiftRepository->findByDemand($demand);
+        $this->gift = new Gift();
+        $this->gift->setDescription('Test gift');
 
-        self::assertCount(0, $gifts);
+        $contactEventRelation = new EventGift();
+        $contactEventRelation->setEvent($this->contactEvent);
+        $contactEventRelation->setGift($this->gift);
+        $contactEventRelation->setYear(2024);
+
+        $giftLogEventRelation = new EventGift();
+        $giftLogEventRelation->setEvent($this->giftLogEvent);
+        $giftLogEventRelation->setGift($this->gift);
+        $giftLogEventRelation->setYear(2023);
+
+        $this->eventGiftRepository->add($contactEventRelation);
+        $this->eventGiftRepository->add($giftLogEventRelation);
+        $this->persistAll();
     }
 }

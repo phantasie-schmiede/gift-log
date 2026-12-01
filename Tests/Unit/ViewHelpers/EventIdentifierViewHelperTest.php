@@ -18,29 +18,17 @@ use PSBits\GiftLog\Service\EventService;
 use PSBits\GiftLog\ViewHelpers\EventIdentifierViewHelper;
 use ReflectionProperty;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
+use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-/**
- * Class EventIdentifierViewHelperTest
- *
- * @package PSBits\GiftLog\Tests\Unit\ViewHelpers
- */
 class EventIdentifierViewHelperTest extends UnitTestCase
 {
-    private static function entityWithUid(string $class, int $uid): \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
+    private static function entityWithUid(string $class, int $uid): AbstractEntity
     {
         $entity = new $class();
         (new ReflectionProperty(AbstractDomainObject::class, 'uid'))->setValue($entity, $uid);
 
         return $entity;
-    }
-
-    private function createViewHelper(): EventIdentifierViewHelper
-    {
-        $viewHelper = new EventIdentifierViewHelper(new EventService());
-        $viewHelper->initializeArguments();
-
-        return $viewHelper;
     }
 
     #[Test]
@@ -55,6 +43,15 @@ class EventIdentifierViewHelperTest extends UnitTestCase
     }
 
     #[Test]
+    public function theUniqueIdentifierOfAContactEventIsRendered(): void
+    {
+        $viewHelper = $this->createViewHelper();
+        $viewHelper->setArguments(['event' => self::entityWithUid(ContactEvent::class, 7)]);
+
+        self::assertSame(ContactEvent::class . ':7', $viewHelper->render());
+    }
+
+    #[Test]
     public function theUniqueIdentifierOfAGiftLogEventIsRendered(): void
     {
         $viewHelper = $this->createViewHelper();
@@ -63,12 +60,11 @@ class EventIdentifierViewHelperTest extends UnitTestCase
         self::assertSame(GiftLogEvent::class . ':3', $viewHelper->render());
     }
 
-    #[Test]
-    public function theUniqueIdentifierOfAContactEventIsRendered(): void
+    private function createViewHelper(): EventIdentifierViewHelper
     {
-        $viewHelper = $this->createViewHelper();
-        $viewHelper->setArguments(['event' => self::entityWithUid(ContactEvent::class, 7)]);
+        $viewHelper = new EventIdentifierViewHelper(new EventService());
+        $viewHelper->initializeArguments();
 
-        self::assertSame(ContactEvent::class . ':7', $viewHelper->render());
+        return $viewHelper;
     }
 }
